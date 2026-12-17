@@ -164,6 +164,50 @@ class NotificationManager:
         except Exception as e:
             logger.error(f"Unexpected error sending generic webhook: {e}")
 
+    def send_alert(self, event: str, title: str, message: str) -> None:
+        """Send a status alert (not a tip) to every configured channel.
+
+        Webhook and Zapier receive JSON with the keys ``event``, ``title``
+        and ``message`` and no tip fields, so receivers can tell alerts
+        from tip notifications by the ``event`` key.
+        """
+        payload = {
+            "event": event,
+            "title": title,
+            "message": message,
+            "timestamp": datetime.now().isoformat(),
+        }
+        targets = []
+        if self.zapier_enabled:
+            targets.append(("Zapier", Config.ZAPIER_URL))
+        if self.webhook_enabled:
+            targets.append(("generic webhook", Config.WEBHOOK_URL))
+        for name, url in targets:
+            try:
+                response = requests.post(url, json=payload, timeout=10)
+                response.raise_for_status()
+                logger.info(f"Alert '{event}' sent to {name}")
+            except Exception as e:
+                logger.error(f"Failed to send alert '{event}' to {name}: {e}")
+
+        if self.ntfy_enabled:
+            try:
+                response = requests.post(
+                    Config.NTFY_URL,
+                    auth=(Config.NTFY_USERNAME, Config.NTFY_PASSWORD),
+                    data=message.encode('utf-8'),
+                    headers={
+                        "X-Title": title.encode('utf-8'),
+                        "X-Tags": "warning" if event.endswith("failed") else "white_check_mark",
+                        "Content-Type": "text/plain; charset=utf-8",
+                    },
+                    timeout=10
+                )
+                response.raise_for_status()
+                logger.info(f"Alert '{event}' sent via ntfy")
+            except Exception as e:
+                logger.error(f"Failed to send alert '{event}' via ntfy: {e}")
+
     def _collect_event(
         self,
         game_time: datetime,

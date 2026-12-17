@@ -17,6 +17,7 @@ from .webdriver.webdriver_manager import WebDriverManager
 from .core.authentication import Authenticator, AuthenticationError
 from .core.game_tipper import GameTipper, GameTippingError
 from .core.notifications import NotificationManager
+from .core.login_alert import login_alert
 from .health import health_status, health_monitor
 from .utils.process import reap_zombie_children
 
@@ -69,6 +70,7 @@ class KicktippBot:
 
             # Login
             self.authenticator.login()
+            login_alert.report_success(self.notification_manager)
 
             # Initialize game tipper
             self.game_tipper = GameTipper(
@@ -84,6 +86,7 @@ class KicktippBot:
         except AuthenticationError as e:
             health_status.record_failed_run(f"Authentication failed: {e}")
             logger.error(f"Authentication failed: {e}")
+            login_alert.report_failure(self.notification_manager, str(e))
             raise
         except GameTippingError as e:
             health_status.record_failed_run(f"Game tipping failed: {e}")

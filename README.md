@@ -92,6 +92,10 @@ With `KICKTIPP_SESSION_FILE` on a volume, the bot saves the cookie after every
 successful login, so a refreshed cookie survives restarts. Once Kicktipp
 rejects the stored and the configured cookie, set a new `KICKTIPP_LOGIN_COOKIE`.
 
+If the login fails, the bot sends one alert (`event: login_failed`) to every
+configured channel (ntfy, `WEBHOOK_URL`, Zapier) and, once it works again, one
+`login_recovered` alert. It does not repeat the alert every cycle.
+
 ## Sentry
 
 If you want to use Sentry for error reporting, you can set the ENV Variable `SENTRY_DSN` to the DSN of your Sentry project. You can also set the ENV Variable `SENTRY_ENVIRONMENT` to the environment of your project.
